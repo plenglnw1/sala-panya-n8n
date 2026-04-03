@@ -1,4 +1,4 @@
-# FlowCRM — n8n workflows
+# Sala Panya — n8n workflows
 
 เก็บ workflow JSON สำหรับ **Automation Follow-up**, **Monitoring**, และการเชื่อม **LINE / Laravel** — รัน n8n แยกต่างหากด้วย Docker
 
