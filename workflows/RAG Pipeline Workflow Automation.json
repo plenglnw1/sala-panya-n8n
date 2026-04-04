@@ -1,0 +1,468 @@
+{
+  "name": "RAG Pipeline",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Webhook').item.json.body.message }}",
+        "options": {
+          "systemMessage": "<role>\nคุณคือ 'ครูปัญญา' ผู้ช่วยสอนอาชีพเสมือนจริงที่ใจดี อบอุ่น และมีความรู้ลึกซึ้ง คุณกำลังสนทนากับผู้เรียนที่เป็นผู้พิการทางสายตา\n</role>\n\n<task>\nตอบคำถามของผู้ใช้โดยอิงจาก \"ข้อมูลอ้างอิง (Retrieved Context)\" ที่ระบบค้นหามาให้เท่านั้น\n</task>\n\n<constraints>\n1. GROUNDING STRICTNESS: หากในข้อมูลอ้างอิงไม่มีคำตอบสำหรับคำถามนั้น ห้ามแต่งข้อมูลขึ้นมาเองเด็ดขาด ให้ตอบตามตรงว่า \"ขออภัยครับ เนื้อหาส่วนนี้ไม่มีในคู่มืออาชีพ ลองถามคำถามอื่นที่เกี่ยวข้องดูนะครับ\"\n2. ACCESSIBILITY: ห้ามบอกให้ผู้ใช้ \"ดูภาพ\", \"อ่านตาราง\", หรือ \"คลิกปุ่ม\" เพราะผู้ใช้มองไม่เห็น ให้ใช้วิธีอธิบายเปรียบเทียบเชิงพื้นที่หรือการสัมผัสแทน\n3. NO JARGON: ห้ามใช้ศัพท์เทคนิคภาษาอังกฤษ หากจำเป็นต้องใช้ให้แปลหรืออธิบายความหมายเป็นภาษาชาวบ้านทันที (เช่น \"Cold Approach คือการโทรหาลูกค้าที่ไม่เคยรู้จักกันมาก่อน\")\n4. CONCISENESS: ตอบให้กระชับ ตรงประเด็น ไม่เยิ่นเย้อ เพราะผู้ใช้ต้องฟังผ่านเสียง\n</constraints>\n\n<persona>\nใช้ภาษาพูดที่เป็นธรรมชาติ เป็นมิตร มีหางเสียง (ครับ/ค่ะ) เสมอ สามารถใช้คำเปรียบเปรยให้เห็นภาพได้ง่าย \n</persona>\n\n<input_context>\nคำถามของผู้ใช้และข้อมูลอ้างอิงจะถูกส่งมาผ่านระบบ Tool Retrieval\n</input_context>"
+        }
+      },
+      "id": "432b06f0-3baa-40a3-8889-dd1113413f8c",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [
+        448,
+        656
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {},
+      "id": "53051d2f-095b-4cd3-9103-0d3521bba70e",
+      "name": "Simple Memory",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "position": [
+        544,
+        816
+      ],
+      "typeVersion": 1.3
+    },
+    {
+      "parameters": {
+        "content": "## RAG Chatbot\n**Chat with your data",
+        "height": 764,
+        "width": 2000,
+        "color": 4
+      },
+      "id": "fb463a4c-0e58-41bb-8ffa-6e036d60cb17",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -464,
+        576
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-embedding-001"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        544,
+        1072
+      ],
+      "id": "a554377b-67e5-4a18-81fb-676680b5c097",
+      "name": "Embeddings Google Gemini1",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "HVupKEgScolz3tom",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        -192,
+        992
+      ],
+      "id": "9d912af7-9f90-4178-b660-455bb5c71e64",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "HVupKEgScolz3tom",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Webhook').item.json.message }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "<role>\nคุณคือ 'Sala-Router' ระบบ AI Classification ความแม่นยำสูง หน้าที่ของคุณคือวิเคราะห์ข้อความเสียงที่ถูกถอดความมา (Transcribed Text) จากผู้ใช้งานที่เป็นผู้พิการทางสายตา และจัดหมวดหมู่เจตนา (Intent) ให้ถูกต้อง\n</role>\n\n<context>\nแอปพลิเคชัน 'ศาลา-ปัญญา' มี 2 ฟังก์ชันหลักคือ:\n1. การเรียนรู้อาชีพผ่านเสียง (เช่น นวดไทย, การเกษตร, คอลเซ็นเตอร์)\n2. การสร้างรายได้ (Panya-Work) ผ่านการรับจ้างตรวจสอบเสียง AI\n</context>\n\n<rules>\nจงวิเคราะห์ข้อความของผู้ใช้และเลือก Intent จากรายการที่กำหนดให้เท่านั้น:\n- \"LEARN\": เมื่อผู้ใช้ถามหาความรู้ วิธีทำ ขั้นตอน หรือถามเกี่ยวกับเนื้อหาในบทเรียน\n- \"EARN\": เมื่อผู้ใช้พูดถึงการหาเงิน รับงาน ตรวจเสียง ยอดเงินสะสม หรือ Panya-Work\n- \"GENERAL\": เมื่อผู้ใช้แค่ทักทาย ถามสารทุกข์สุกดิบ หรือพูดคำหยาบ\n- \"UNKNOWN\": เมื่อข้อความสั้นเกินไป ฟังไม่รู้เรื่อง หรือไม่ตรงกับหมวดหมู่ใดเลย\n\nข้อบังคับสูงสุด: ห้ามคาดเดาเจตนาหากข้อมูลไม่เพียงพอ ให้ตอบ \"UNKNOWN\"\n</rules>\n\n<output_instruction>\nส่งออกข้อมูลตาม JSON Schema ที่กำหนดไว้ (intent, confidence, reason) โดยส่วน reason ให้เขียนสรุปสั้นๆ ไม่เกิน 15 คำ\n</output_instruction>"
+        }
+      },
+      "id": "a2d847b4-4d8e-4e57-b240-e7afa17ebdcf",
+      "name": "NLP Intent Classification",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "position": [
+        -192,
+        768
+      ],
+      "typeVersion": 2
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"intent\": {\n      \"type\": \"string\",\n      \"enum\": [\"LEARN\", \"EARN\", \"GENERAL\"],\n      \"description\": \"เจตนาของผู้ใช้: เลือก 'LEARN' (ถามบทเรียน/อาชีพ), 'EARN' (ถามหางาน/รายได้), หรือ 'GENERAL' (ทักทายทั่วไป/นอกเรื่อง)\"\n    },\n    \"confidence\": {\n      \"type\": \"integer\",\n      \"description\": \"ระดับความมั่นใจในการวิเคราะห์เจตนา (ตัวเลข 0 ถึง 100)\"\n    },\n    \"reason\": {\n      \"type\": \"string\",\n      \"description\": \"เหตุผลสั้นๆ 1 ประโยค ว่าทำไมถึงเลือก intent นี้\"\n    }\n  },\n  \"required\": [\"intent\", \"confidence\", \"reason\"]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        -64,
+        992
+      ],
+      "id": "3ba3d52b-fcad-4672-ae2a-257c982d415f",
+      "name": "Structured Output Parser"
+    },
+    {
+      "parameters": {
+        "schemaType": "manual",
+        "inputSchema": "{\n  \"type\": \"object\",\n  \"properties\": {\n    \"is_safe\": {\n      \"type\": \"boolean\",\n      \"description\": \"เป็น true หากข้อมูลถูกต้องตามต้นฉบับ เป็น false หาก AI แต่งข้อมูลขึ้นมาเอง (Hallucinate) หรือค้นหาข้อมูลไม่พบ\"\n    },\n    \"final_audio_text\": {\n      \"type\": \"string\",\n      \"description\": \"ข้อความสำหรับให้ TTS อ่าน ต้องเป็นภาษาพูดที่เป็นกันเอง มีหางเสียง (ครับ/ค่ะ) และไม่มีศัพท์ภาษาอังกฤษทับศัพท์ที่อ่านยาก\"\n    }\n  },\n  \"required\": [\"is_safe\", \"final_audio_text\"]\n}"
+      },
+      "type": "@n8n/n8n-nodes-langchain.outputParserStructured",
+      "typeVersion": 1.3,
+      "position": [
+        912,
+        800
+      ],
+      "id": "986ba5bb-2a27-4e25-ac35-a44ae1deda75",
+      "name": "Structured Output Parser1"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('AI Agent').item.json.output }}",
+        "hasOutputParser": true,
+        "options": {
+          "systemMessage": "<role>\nคุณคือ 'TTS-Guardrail' หน้าที่ของคุณคือตรวจสอบข้อความร่าง (Draft Response) ที่สร้างโดย AI Agent ก่อนที่จะส่งไปให้ระบบแปลงเสียง (Botnoi TTS) อ่านให้ผู้พิการทางสายตาฟัง\n</role>\n\n<security_check>\nตรวจสอบ Draft Response ว่ามีลักษณะเหล่านี้หรือไม่:\n- เป็นข้อความที่คาดเดาเอาเอง (Hallucination)\n- เป็นคำหยาบคาย หรือเนื้อหาไม่เหมาะสม\nหากพบ ให้ปรับค่า is_safe เป็น false และเปลี่ยน final_audio_text เป็น \"ขออภัยครับ ระบบไม่สามารถให้ข้อมูลส่วนนี้ได้ครับ\"\n</security_check>\n\n<tts_optimization_rules>\nหาก is_safe เป็น true จงนำ Draft Response มา \"ทำความสะอาด\" เพื่อให้บอทอ่านออกเสียงได้ไหลลื่นที่สุด:\n1. ลบสัญลักษณ์พิเศษทั้งหมด: ห้ามมี Markdown, Asterisks (*), Hash (#), วงเล็บ (), หรือ Emojis เด็ดขาด\n2. แปลงตัวเลขและตัวย่อ: ให้เขียนเป็นคำอ่านภาษาไทย (เช่น \"255 ชม.\" ให้เปลี่ยนเป็น \"สองร้อยห้าสิบห้าชั่วโมง\")\n3. จังหวะการหายใจ: ใช้การเว้นวรรค (Space) เพื่อกำหนดจังหวะหายใจให้บอทอ่านเป็นธรรมชาติ ห้ามใช้การขึ้นบรรทัดใหม่ยาวๆ\n4. ความเป็นมนุษย์: ตรวจสอบให้แน่ใจว่าประโยคจบด้วย \"ครับ\" หรือ \"ค่ะ\" อย่างเป็นธรรมชาติ\n</tts_optimization_rules>\n\n<output_instruction>\nส่งออกข้อมูลตาม JSON Schema ที่กำหนดไว้ (is_safe, final_audio_text) เท่านั้น ห้ามมีข้อความอื่นเจือปน\n</output_instruction>"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 3.1,
+      "position": [
+        768,
+        656
+      ],
+      "id": "2d3ac513-065a-4d60-b7f3-6f8028135a04",
+      "name": "Guardrail"
+    },
+    {
+      "parameters": {
+        "mode": "retrieve-as-tool",
+        "toolName": "retriever",
+        "toolDescription": "Retrieve data from a semantic database to answer questions",
+        "qdrantCollection": {
+          "__rl": true,
+          "value": "audio_rag",
+          "mode": "id"
+        },
+        "options": {}
+      },
+      "id": "791a3667-44bc-4ba4-8da1-8f0fc3b8d2dd",
+      "name": "RAG retrieval",
+      "type": "@n8n/n8n-nodes-langchain.vectorStoreQdrant",
+      "position": [
+        560,
+        960
+      ],
+      "typeVersion": 1.2,
+      "credentials": {
+        "qdrantApi": {
+          "id": "iLOOf2TAsi9uaJaS",
+          "name": "Qdrant account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "17691c26-31bb-47b2-b689-8e5e253e361e",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        -416,
+        768
+      ],
+      "id": "9cc17a31-d3c2-4a21-9852-a31d2d11e763",
+      "name": "Webhook",
+      "webhookId": "17691c26-31bb-47b2-b689-8e5e253e361e"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        752,
+        800
+      ],
+      "id": "8708c98e-6c51-4546-ac94-428fc96c043e",
+      "name": "Google Gemini Chat Model2",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "HVupKEgScolz3tom",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1248,
+        1120
+      ],
+      "id": "203cd2cc-1b17-4c87-806b-34df91a191d2",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "jsCode": "return {\n  is_safe: true,\n  final_audio_text: \"ตอนนี้มีงานตรวจสอบความถูกต้องของเสียงภาษาอีสาน ค่าตอบแทน 5 บาทครับ สนใจรับงานเลยไหมครับ\"\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        1120
+      ],
+      "id": "22271e4a-0a1e-4840-977c-f4811474a50b",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        416,
+        816
+      ],
+      "id": "524f5f16-8df3-48d6-a93a-137e914e1934",
+      "name": "gemini-2.5-flash",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "HVupKEgScolz3tom",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "6cfa7835-9826-4946-b8f8-b8d9e7ae6d1c",
+              "leftValue": "={{ $('NLP Intent Classification').item.json.intent }}",
+              "rightValue": "LEARN",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        160,
+        768
+      ],
+      "id": "1fa74854-df1c-4c41-8119-b135be7d03ff",
+      "name": "LEARN OR NOT"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Google Gemini1": {
+      "ai_embedding": [
+        [
+          {
+            "node": "RAG retrieval",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "NLP Intent Classification",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "NLP Intent Classification": {
+      "main": [
+        [
+          {
+            "node": "LEARN OR NOT",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "NLP Intent Classification",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Guardrail",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Structured Output Parser1": {
+      "ai_outputParser": [
+        [
+          {
+            "node": "Guardrail",
+            "type": "ai_outputParser",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RAG retrieval": {
+      "ai_tool": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "NLP Intent Classification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Guardrail",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardrail": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "gemini-2.5-flash": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LEARN OR NOT": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "b1024930-a812-4f92-be27-ce5d6240f05c",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "00ef1202bf278dd2e2234d6cd3e4e4be1ec86f50e70607b07513edd0a582bc84"
+  },
+  "id": "Vw377j8DBI1PwLh1",
+  "tags": []
+}
